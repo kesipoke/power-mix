@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POWER MIX ｜ 電源構成を考えよう</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#192e44;font:15px/1.5 "Yu Gothic UI","Meiryo",sans-serif;font-variant-numeric:tabular-nums}
+header,section,aside,dialog{background:white;border:1px solid #dae3e8;border-radius:14px}
+header{border-radius:0;border-width:0 0 1px}
+nav,main{max-width:1430px;margin:auto;padding:0 2.4vw}
+nav,.row,.step,.metrics,.legend{display:flex;align-items:center;gap:10px}
+nav{min-height:66px;flex-wrap:wrap;padding-block:9px}
+.brand{font:bold 23px Arial;letter-spacing:-.7px;color:#006e69}
+h1,h2,p{margin:0}h1,h2{font-size:18px}h1{border-left:1px solid #cad5dc;padding-left:16px;margin-left:6px}
+.push{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(300px,1fr);gap:16px;padding-block:18px}
+section,aside{padding:18px 21px}
+button{font:inherit;font-weight:600;color:inherit;background:white;cursor:pointer;border:1px solid #c8d6dc;padding:6px 13px;border-radius:8px;white-space:nowrap}
+button:hover:enabled{background:#e9f6f4;color:#00685e}
+button:disabled{opacity:.36;cursor:default}
+button:focus-visible{outline:3px solid #e29122}
+button[aria-pressed=true]{background:#00796f;color:white;border-color:#00796f}
+small,.muted,footer{font-size:13px;color:#52667a}
+.wide{grid-column:1/-1}
+.summary{display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
+.metrics{justify-content:space-around}
+.metrics b{display:block;font:700 34px/1.3 Arial;margin-top:3px}
+.metrics>div{flex:1;text-align:center}
+.metrics>div+div{border-left:1px solid #e0e7eb}
+.green{color:#00796f}.low{color:#b74521}
+.row{flex-wrap:wrap}
+#conditions{display:flex;gap:5px;flex-wrap:wrap}
+#conditions button{padding:5px 13px;font-size:14px}
+#effect{margin:9px 0 12px;color:#39566c;font-size:14px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:center;white-space:nowrap}
+td,th{border-bottom:1px solid #e2e9ed;padding:8px 5px}
+thead th{background:#f0f4f7;font-size:13px;line-height:1.35;color:#445b70}
+th:first-child{text-align:left;padding-left:10px}
+td:nth-child(4),td:nth-child(5){font-size:13px}
+td:last-child{font-size:18px;font-weight:bold}
+td:last-child small{display:block;line-height:1;color:#a74624;font-size:11px}
+.active{background:#fff5db}
+.dot{display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:3px}
+.step{justify-content:center;gap:4px}
+.step button{font:20px/1 Arial;width:32px;height:32px;padding:0;color:#00776f}
+.step b{min-width:46px}
+.info{border:0;background:none;padding:3px 0;text-decoration:underline dotted #9eb1bb;text-underline-offset:5px}
+tfoot{background:#ecf7f4;font-weight:bold}
+tfoot td{border:0}
+.chartbox{display:flex;align-items:center;gap:6%;margin:20px 0}
+#pie{width:49%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+#center{background:white;border-radius:50%;width:68%;aspect-ratio:1;display:grid;place-content:center;text-align:center;font-size:24px;font-weight:bold}
+#legend{flex:1;font-size:13px}
+.legend{gap:0;padding:3px 0}
+aside>button{width:100%;margin-top:15px;color:#006e69}
+footer{padding:0 3px}
+dialog{width:min(600px,94vw);max-height:90vh;color:inherit;padding:25px;line-height:1.75}
+dialog::backdrop{background:#132d4466}
+dialog p{margin:10px 0}
+a{color:#006e69}
+@media(max-width:1140px){section,aside{padding:14px}main{gap:10px;padding-inline:12px}td,th{padding:7px 3px}body{font-size:14px}.summary{gap:12px}.step button{width:28px}.step b{min-width:40px}}
+@media(max-width:1000px){main{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.chartbox{max-width:430px;margin:12px auto}nav h1{display:none}}
+@media(max-width:650px){nav{gap:5px}.brand{font-size:18px}nav button{padding:5px;font-size:12px}.metrics b{font-size:27px}main{padding:8px}section{padding:12px}h2{font-size:16px}#conditions{margin:0}td:nth-child(2),td:nth-child(3),td:nth-child(4),thead th:nth-child(n+2):nth-child(-n+4){display:none}tfoot{display:none}.step button{width:32px}.step b{min-width:23px}}
+@media(min-width:1001px) and (max-height:820px){
+ nav{min-height:52px;padding-block:6px}
+ main{padding-block:10px;gap:10px}
+ section,aside{padding:12px 16px}
+ td,th{padding-block:5px}
+ .chartbox{margin:12px 0}
+ #effect{margin:6px 0}
+ .metrics b{font-size:30px}
+}
+@media(min-width:1001px) and (max-height:700px){
+ td,th{padding-block:3px}
+ .step button{height:28px}
+ .chartbox{margin:6px 0}
+ #pie{max-width:145px}
+ aside>button{margin-top:7px}
+}
+
+.metrics b{font-size:clamp(23px,2.2vw,34px)}
+.metrics small{display:block}
+#instruction{background:#edf6f6;padding:8px 10px;border-radius:7px;margin:9px 0;font-size:14px}
+#instruction.pending{color:#754900;background:#fff3d5}
+#climate{border-top:1px solid #dae3e8;margin-top:12px;padding-top:10px}
+#conditions{margin:6px 0}
+#conditions button{padding:4px 10px}
+@media(min-width:1001px) and (max-height:800px){
+ #climate{padding-top:6px;margin-top:7px}
+ .chartbox{margin:5px 0}
+ #legend .legend{padding:1px 0}
+ #pie{max-width:135px}
+ aside>button{margin-top:6px;padding:4px}
+ #climate h2{font-size:16px}
+ #climate #effect{font-size:13px}
+ section>p.muted{font-size:12px}
+ .summary{padding-block:8px}
+}
+#effect{flex:1;min-width:220px;margin:0}
+#legend{min-width:110px}
+#center{font-size:19px}
+.step button[aria-pressed=true]{color:white}
+.step button:disabled{opacity:.23}
+.step b{min-width:44px}
+.step button{font-size:18px}
+.metrics>div{min-width:0}
+@media(max-width:650px){.metrics{gap:2px}.metrics small{font-size:11px}.metrics>div{font-size:12px}.step b{min-width:34px}.step button{width:26px}.metrics b{font-size:21px}th:first-child{padding-left:2px}.dot{margin-right:3px}.scroll{font-size:13px}td:last-child{font-size:14px}}
+
+.question{border-left:4px solid #07857d;padding:5px 12px;background:#f1f8f7;margin-top:12px}
+#question{white-space:pre-line;font-size:14px;margin-top:3px}
+#bars{margin:10px 0}
+.barrow{display:grid;grid-template-columns:52px 1fr 60px;align-items:center;font-size:13px;margin:6px 0}
+.barrow b{text-align:right}
+.rail{height:10px;background:#e6ebef;border-radius:5px;overflow:hidden}
+.rail div{height:100%}
+#balance{font-size:17px}
+#balance+p{margin-top:5px}
+#center{font-size:17px}
+#rows td:last-child{font-size:15px}
+#rows td:nth-child(4),#rows td:nth-child(5){font-size:14px}
+@media(max-width:1140px){#rows td:nth-child(4),#rows td:nth-child(5){font-size:12px}}
+@media(max-width:650px){
+ #rows td:nth-child(4),#rows td:nth-child(5),thead th:nth-child(4),thead th:nth-child(5){display:none}
+ #rows td:nth-child(2),#rows td:nth-child(3),thead th:nth-child(2),thead th:nth-child(3){display:table-cell}
+ dialog td:nth-child(n),dialog thead th:nth-child(n){display:table-cell}
+ dialog{padding:12px;font-size:12px}
+ .metrics small{font-size:10px}
+}
+@media(min-width:1001px) and (max-height:800px){#rows td,#rows th{padding-block:3px}.step button{height:28px} .question{margin-top:6px} #question{font-size:13px} }
+</style>
+<header><nav><span class="brand">POWER MIX</span><h1>日本の電源構成を考えよう</h1>
+<button class="push" id="guide">使い方・資料</button><button id="undo">元に戻す</button><button id="reset">初期値に戻す</button></nav></header>
+<main>
+<section class="wide summary">
+<div class="metrics" aria-live="polite">
+<div>発電コスト<b id="cost"></b><small>1 kWh あたり</small></div>
+<div>CO₂等の排出量<b id="carbon"></b><small>1 kWh あたり</small></div>
+<div>年間発電量<b id="rate"></b><small>1年間の合計</small></div></div>
+<div><strong id="balance"></strong><p class="muted">３つの数値は初期設定を100として比較します。年間発電量の100が、この教材で必要とする電気の量です。</p></div>
+</section>
+<section>
+<div class="row"><h2>設備容量の配分を変える</h2><label class="push">変更幅 <select id="step" style="font:inherit;padding:4px"><option value="5">5％分</option><option value="1">1％分</option></select></label></div>
+<div id="instruction" role="status"></div>
+<div class="scroll"><table>
+<thead><tr><th>発電方法</th><th>コスト<br>円/kWh</th><th>CO₂等<br>g/kWh</th><th>主な利点</th><th>主な課題</th><th>設備容量の割合</th></tr></thead>
+<tbody id="rows"></tbody>
+<tfoot><tr><th colspan="5">合計</th><td>100%</td></tr></tfoot></table></div>
+<div class="question"><strong>この計画で考えたいこと</strong><p id="question"></p></div>
+</section>
+<aside><h2>年間発電量の内訳</h2>
+<div class="chartbox"><div id="pie"><div id="center"><small>発電量の</small>割合</div></div><div id="legend"></div></div>
+<button id="compare">初期設定と見比べる</button>
+<div id="climate"><h2>一時的な出力の変化</h2><div id="conditions"></div><div id="bars"></div><p id="effect" role="status"></p></div></aside>
+<footer class="wide">左の表は発電設備の大きさ、円グラフは１年間につくる電気の量の割合です。発電方法の名前を押すと詳しい説明が開きます。</footer>
+</main>
+<dialog id="modal"><div class="row"><h2 id="title"></h2><form method="dialog" class="push"><button>閉じる</button></form></div><div id="detail"></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const sources = [
+['火力','#697787',51,70,100,24,700,'小さい','しやすい','燃料を燃やし、蒸気や高温のガスでタービンを回します。出力を変えやすい設備がある一方、燃料の輸入やCO₂排出が課題です。'],
+ ['原子力','#9263bc',11,70,50,13,20,'小さい','一定出力向き','核分裂で生じる熱で蒸気をつくり、タービンを回します。安定して大きな出力を保てます。安全対策や放射性廃棄物の管理が必要です。'],
+ ['太陽光','#e9ac23',26,18,60,11,60,'日照','日照次第','太陽電池で光を電気に変えます。屋根にも設置できますが、日照が弱くなると発電量が減り、夜は発電できません。'],
+ ['風力','#48b9d4',2,30,40,16,30,'風','風次第','風で羽根を回して発電します。夜でも風があれば発電できます。風況や周辺環境を考えて場所を選びます。'],
+ ['水力','#326ccc',8,55,20,13,10,'水量','ダム式は容易','水が落ちる力で水車を回します。貯水できるダム式は出力を調整しやすい一方、建設できる場所が限られます。'],
+ ['地熱','#e57937',0,83,15,16,13,'小さい','一定出力向き','地下の熱で得た蒸気などでタービンを回します。天候の影響は小さく、適した場所が限られます。'],
+ ['バイオマス','#50a468',2,87,20,33,230,'小さい','設備による','木材などを燃料にして発電します。資源を活用できますが、燃料の確保や加工・輸送に手間がかかります。']
+].map(([name,color,start,utilization,limit,cost,carbon,nature,control,note])=>
+  ({name,color,start,utilization,limit,cost,carbon,nature,control,note}));
+const initial = sources.map(s=>s.start);
+const sum = values => values.reduce((a,b)=>a+b,0);
+const generationWeights = plan => plan.map((share,i)=>share*sources[i].utilization);
+const baseWeights = generationWeights(initial);
+const reference = sum(baseWeights);
+const historyStack = [];
+let plan = initial.slice();
+let selected = null;
+let mode = 0;
+
+// 端数の大きい順に残りを割り振り、表示した各行の和を合計と一致させる。
+function distribute(weights,total){
+  const denominator = sum(weights);
+  const values = weights.map(w=>Math.floor(w*total/denominator));
+  const order = weights.map((w,i)=>({i,remainder:w*total%denominator}))
+    .sort((a,b)=>b.remainder-a.remainder);
+  for(const entry of order.slice(0,total-sum(values))) values[entry.i]++;
+  return values;
+}
+function calculate(capacity){
+  const weights = generationWeights(capacity);
+  const production = sum(weights);
+  function average(arr,key){
+    return sum(arr.map((value,i)=>value*sources[i][key]))/sum(arr);
+  }
+  const index = key => Math.round(100*average(weights,key)/average(baseWeights,key));
+  return {rate:100*production/reference,
+    shares:distribute(weights,100),weights,cost:index('cost'),carbon:index('carbon')};
+}
+function show(title,html){
+  $('title').textContent=title;
+  $('detail').innerHTML=html;
+  $('modal').showModal();
+}
+function selectChange(i,sign){
+  if(selected===null){
+    selected={i,sign};
+  }else if(selected.i===i){
+    selected=null;
+  }else{
+    const from=sign===1?selected.i:i;
+    const to=sign===1?i:selected.i;
+    const amount=Math.min(Number($('step').value),plan[from],sources[to].limit-plan[to]);
+    if(amount<=0 || sign===selected.sign) return;
+    historyStack.push(plan.slice());
+    plan[from]-=amount;
+    plan[to]+=amount;
+    selected=null;
+  }
+  render();
+}
+const conditions=['通常','曇り','夜間','無風'];
+const features=[
+  ['出力を調整しやすい','燃料の輸入・CO₂','燃料の輸入価格が上がったら、どんな影響があるだろう？'],
+  ['大きな出力を保てる','安全対策・廃棄物','事故への備えや、放射性廃棄物の管理をどう考える？'],
+  ['屋根にも設置できる','夜間は発電できない','日が沈んだ後の電気は、どう確保しよう？'],
+  ['夜も風があれば発電','風の強さ・設置場所','風の弱い日が続いたら、どう補おう？'],
+  ['ダム式は調整が容易','川の環境・建設場所','ダムの建設で川や周辺の暮らしはどう変わる？'],
+  ['天候に左右されにくい','適地が少ない・開発期間','地下の熱を利用できる場所が限られる中、どこに建てられる？'],
+  ['廃材などを活用できる','燃料の確保・輸送','必要な燃料をどこから、どうやって集め続ける？']
+];
+function weather(){
+  Array.from($('conditions').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+  const target=mode===3?3:2;
+  const ratios=[mode===1?40:mode===2?0:100,mode===3?0:100];
+  $('bars').innerHTML=ratios.map((value,k)=>{
+    const source=sources[k+2];
+    const installed=plan[k+2]>0;
+    return `<div class="barrow"><span>${source.name}</span><div class="rail"><div style="background:${source.color};width:${installed?value:0}%"></div></div><b>${installed?value+'%':'設備なし'}</b></div>`;
+  }).join('');
+  const share=calculate(plan).shares[target];
+  $('effect').textContent=mode===0?'各設備の通常の出力を100％とした例です。条件を変えても年間の計算は変わりません。':
+    plan[target]===0?sources[target].name+'の設備はありません。割合を増やして試そう。':
+    ['','曇りで太陽光の出力が40％になる例です。','夜は太陽光が発電できません。','無風時は風力が発電できません。'][mode]+
+    'この電源は年間発電量の'+(share?share+'％':'1％未満')+'を担います。';
+  Array.from($('rows').rows).forEach((row,i)=>row.classList.toggle('active',mode!==0&&i===target));
+}
+function build(){
+  conditions.forEach((name,i)=>{
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.onclick=()=>{mode=i;weather()};
+    $('conditions').append(button);
+  });
+  sources.forEach((s,i)=>{
+    const row=$('rows').insertRow();
+    row.innerHTML=`<th><button class="info"><span class="dot" style="background:${s.color}"></span>${s.name}</button></th>
+      <td>${s.cost}${i===1?'〜':''}</td><td>${s.carbon}</td><td>${features[i][0]}</td><td>${features[i][1]}</td>
+      <td><div class="step"><button aria-label="${s.name}を減らす">−</button><b></b><button aria-label="${s.name}を増やす">＋</button></div></td>`;
+    row.querySelector('.info').onclick=()=>show(s.name+'発電',`<p>${s.note}</p>
+      <p>コスト ${s.cost}${i===1?'〜':''} 円/kWh　排出量 約${s.carbon} g/kWh</p>
+      <p>年間の設備利用率（想定） ${s.utilization}%　自然の影響　${s.nature}　出力調整　${s.control}</p>
+      <p>教材上の設備容量の上限　${s.limit}%</p>`);
+    row.querySelectorAll('.step button').forEach((button,j)=>{
+      button.onclick=()=>selectChange(i,j===0?-1:1);
+    });
+  });
+}
+function volume(rate){
+  return Number(rate.toFixed(rate!==100 && rate.toFixed(1)==='100.0'?2:1));
+}
+function render(){
+  const result=calculate(plan);
+  const amount=volume(result.rate);
+  const gap=Number(Math.abs(amount-100).toFixed(2));
+  $('rate').textContent=amount;
+  $('balance').className=amount<100?'low':'green';
+  $('balance').textContent=amount===100?'年間の必要量と同じです。':
+    '年間の必要量に対して '+gap+'％'+(amount<100?' 不足しています。':' 多く発電できます。');
+  const increased=plan.map((n,i)=>({i,gain:n-initial[i]})).filter(x=>x.gain>0).sort((a,b)=>b.gain-a.gain);
+  $('question').textContent=increased.length?increased.slice(0,2).map(({i})=>sources[i].name+'　'+features[i][2]).join('\n'):
+    '費用、環境、安定供給、安全性、資源の確保。あなたが大切にしたい２つはどれ？';
+  $('cost').textContent=result.cost;
+  $('carbon').textContent=result.carbon;
+  $('undo').disabled=!historyStack.length&&!selected;
+  $('instruction').classList.toggle('pending',!!selected);
+  $('instruction').textContent=selected?
+    sources[selected.i].name+(selected.sign<0?'を減らします。増やす電源の「＋」を選択。':'を増やします。減らす電源の「−」を選択。')+' 同じボタンで取消。':
+    '減らす電源の「−」と増やす電源の「＋」を選ぶと、合計100％のまま移動します。';
+  const stops=[];
+  let angle=0;
+  $('legend').innerHTML='';
+  sources.forEach((s,i)=>{
+    const row=$('rows').rows[i];
+    row.querySelector('b').textContent=plan[i]+'%';
+    row.querySelector('b').style.color=plan[i]===initial[i]?'inherit':'#00796f';
+    row.querySelectorAll('.step button').forEach((button,j)=>{
+      const sign=j===0?-1:1;
+      const chosen=selected?.i===i && selected.sign===sign;
+      button.setAttribute('aria-pressed',chosen);
+      button.disabled=!chosen && ((sign<0?plan[i]===0:plan[i]>=s.limit)||
+        (selected!==null && (selected.sign===sign||selected.i===i)));
+      button.title=sign>0?'上限 '+s.limit+'%':'減らす';
+    });
+    const end=angle+result.weights[i]*360/sum(result.weights);
+    if(result.weights[i])stops.push(s.color+' '+angle+'deg '+end+'deg');
+    angle=end;
+    $('legend').innerHTML+=`<div class="legend"><span class="dot" style="background:${s.color}"></span>${s.name}<b class="push">${result.shares[i]}%</b></div>`;
+  });
+  $('pie').style.background='conic-gradient('+stops.join(',')+')';
+  weather();
+}
+$('undo').onclick=()=>{
+  if(selected) selected=null;
+  else if(historyStack.length) plan=historyStack.pop();
+  render();
+};
+$('reset').onclick=()=>{
+  if(plan.some((n,i)=>n!==initial[i]))historyStack.push(plan.slice());
+  plan=initial.slice();
+  selected=null;
+  mode=0;
+  $('step').value='5';
+  render();
+};
+$('compare').onclick=()=>{
+  const a=calculate(initial),b=calculate(plan);
+  const rows=sources.map((s,i)=>`<tr><th>${s.name}</th><td>${initial[i]}% → ${plan[i]}%</td>
+    <td>${a.shares[i]}% → ${b.shares[i]}%</td></tr>`).join('');
+  show('初期設定 → 自分の計画',`<div class="scroll"><table><thead><tr><th>発電方法</th><th>設備容量の割合</th><th>年間発電量の割合</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <p>発電コスト　100 → ${b.cost}<br>CO₂等の排出量　100 → ${b.carbon}<br>年間発電量　100 → ${volume(b.rate)}</p>
+    <p>ワークシートには「設備容量の割合」と３つの数値を記録しよう。</p>`);
+};
+$('guide').onclick=()=>show('使い方・資料',`
+<p>① 何を大切にするか決めて、電源の間で設備容量を移します。＋と−はどちらからでも選べます。移動幅は5または1ポイント。残りや上限までの幅が小さいときは、その分だけ移します。</p>
+<p>② 年間発電量と、同じ量の電気をつくる費用・排出量を確認します。同じ規模でも、１年間にどのくらい発電できるかは電源により異なります。発電方法名を押すと説明が開きます。</p>
+<p>③ 自然条件を切り替えて太陽光・風力の一時的な変化を観察します。曇りの40％は例示用の仮定です。年間の計算には重ねて適用しません。</p>
+<h2>計算の前提</h2>
+<p>2024年度の日本の総発電量9,911億kWhを年間必要量の目安とします。供給計画の全国設備容量から揚水などを除いた7電源を取り出し、整数％に丸めて合計を調整しました。地熱の初期値0％は丸めによるものです。</p>
+<p>総設備容量は固定です。設備利用率は１年間ずっと最大出力で運転した場合に対する発電量の割合です。設備利用率には新設モデルの想定値を使うため、初期設定の発電量が9,911億kWhになるように全電源を同じ倍率で換算しました。実際の日本の設備で発電した場合の予測とは異なります。</p>
+<p>各電源の年間発電量 ＝ 9,911億kWh ×（その設備割合 × 設備利用率）÷ 初期設定の（設備割合 × 設備利用率）の合計。表示する年間発電量は初期値を100に換算します。内訳は合計に合わせて丸めます。</p>
+<p>コストと排出量は各電源の単価を年間発電量で加重平均し、初期設定を100に換算します。設備の上限は立地などを考えるための教材上の仮定です。送電や蓄電、時間帯ごとの調整は含みません。</p>
+<p>火力は燃料別実績を参考にした概算で、設備利用率はLNG・石炭のモデル値。原子力の単価は下限を丸めた13円で計算。太陽光は事業用、風力は陸上、水力は中水力。バイオマスは国内木質チップの例（64 g-CO₂換算/MJ×3.6 ≒ 230 g/kWh）。他電源はライフサイクルCO₂の概数で、評価年・範囲は資料ごとに異なります。</p>
+<p><a href="https://www.occto.or.jp/assets/houkokusho/2025/2025_nenjihoukokusho/nenjihoukokusho_2025_kyoukyuukeikaku_250328.pdf#page=25" target="_blank" rel="noopener">電力広域的運営推進機関｜全国設備容量 表3-1</a><br>
+<a href="https://www.enecho.meti.go.jp/statistics/total_energy/pdf/honbun2024fykaku.pdf#page=28" target="_blank" rel="noopener">資源エネルギー庁｜2024年度の電源構成</a><br>
+<a href="https://www.enecho.meti.go.jp/committee/council/basic_policy_subcommittee/mitoshi/cost_wg/pdf/cost_wg_20250206_01.pdf#page=4" target="_blank" rel="noopener">資源エネルギー庁｜2023年モデルの発電コスト</a><br>
+<a href="https://criepi.denken.or.jp/koho/review/No56/No56.pdf#page=54" target="_blank" rel="noopener">電力中央研究所｜ライフサイクルCO₂</a><br>
+<a href="https://www.rinya.maff.go.jp/j/riyou/biomass/attach/pdf/hatudenriyou_guideline-20.pdf#page=32" target="_blank" rel="noopener">林野庁｜木質バイオマスの算定例</a></p>`);
+build();
+render();
+</script>
+</html>
