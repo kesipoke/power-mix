@@ -129,7 +129,9 @@ a{color:#006e69}
  .metrics small{font-size:10px}
 }
 @media(min-width:1001px) and (max-height:800px){#rows td,#rows th{padding-block:3px}.step button{height:28px} .question{margin-top:6px} #question{font-size:13px} }
-</style>
+input.share{font:inherit;font-weight:bold;text-align:center;width:3.2em;border:1px solid #9ab2c1;padding:3px;border-radius:5px}#rows td:last-child{text-align:center;color:#006863;font-weight:bold}#total.pending{color:#a43512}#instruction.pending{color:#903400}#rows td:nth-child(6){text-align:center}#rows td{white-space:normal}#rows .step{gap:3px}#rows .step button{flex-shrink:0}#total{white-space:nowrap}@media(max-width:750px){#rows td:nth-child(5),#rows td:nth-child(4),thead th:nth-child(5),thead th:nth-child(4),tfoot{display:none}#rows td:last-child,thead th:last-child{font-size:12px}#rows .step button{width:25px}}
+@media(min-width:751px){#rows td,#rows th{padding-block:2px;font-size:17px}#rows .ctrl{font-size:14px;text-align:left;padding-left:12px}#rows td:nth-last-child(2){color:#006f65;font-weight:bold}#rows .step{gap:12px}#rows .step button{height:34px;width:48px;font-size:22px}#rows .share{width:68px;font-size:17px;height:32px}#rows td:last-child{color:#132c44}#instruction{font-size:13px;margin:5px 0}main{padding-block:6px}section thead th{padding:5px}section tfoot td{padding:4px}}@media(max-width:750px){#rows td:last-child,section thead th:last-child,#rows td:nth-last-child(2),section thead th:nth-last-child(2){display:table-cell!important}#rows .ctrl{display:none!important}}
+@media(max-width:750px){main{grid-template-columns:minmax(0,1fr)}main section,aside,.summary>*{min-width:0}#rows td:nth-child(2),#rows td:nth-child(3),section thead th:nth-child(2),section thead th:nth-child(3){display:none}section thead th{white-space:normal;font-size:11px;padding:5px 1px}#rows td,#rows th{padding-inline:1px}#rows td:nth-last-child(2){color:#006f65;font-weight:bold}#rows .step input{width:38px}#rows .step{gap:2px}#rows .info{font-size:12px}.summary{grid-template-columns:minmax(0,1fr)}}</style>
 <header><nav><span class="brand">POWER MIX</span><h1>日本の電源構成を考えよう</h1>
 <button class="push" id="guide">使い方・資料</button><button id="undo">元に戻す</button><button id="reset">初期値に戻す</button></nav></header>
 <main>
@@ -141,12 +143,12 @@ a{color:#006e69}
 <div><strong id="balance"></strong><p class="muted">３つの数値は初期設定を100として比較します。年間発電量の100が、この教材で必要とする電気の量です。</p></div>
 </section>
 <section>
-<div class="row"><h2>設備容量の配分を変える</h2><label class="push">変更幅 <select id="step" style="font:inherit;padding:4px"><option value="5">5％分</option><option value="1">1％分</option></select></label></div>
+<div class="row"><h2>設備容量の配分を変える</h2><strong id="total" class="push"></strong></div>
 <div id="instruction" role="status"></div>
 <div class="scroll"><table>
-<thead><tr><th>発電方法</th><th>コスト<br>円/kWh</th><th>CO₂等<br>g/kWh</th><th>主な利点</th><th>主な課題</th><th>設備容量の割合</th></tr></thead>
+<thead><tr><th>発電方法</th><th>コスト<br>円/kWh</th><th>CO₂等<br>g/kWh</th><th>設備を1ポイント増<br>年間発電量の変化</th><th>設備容量（％）</th></tr></thead>
 <tbody id="rows"></tbody>
-<tfoot><tr><th colspan="5">合計</th><td>100%</td></tr></tfoot></table></div>
+<tfoot><tr><th colspan="4">合計</th><td id="foot"></td></tr></tfoot></table></div>
 <div class="question"><strong>この計画で考えたいこと</strong><p id="question"></p></div>
 </section>
 <aside><h2>年間発電量の内訳</h2>
@@ -175,7 +177,7 @@ const baseWeights = generationWeights(initial);
 const reference = sum(baseWeights);
 const historyStack = [];
 let plan = initial.slice();
-let selected = null;
+
 let mode = 0;
 
 // 端数の大きい順に残りを割り振り、表示した各行の和を合計と一致させる。
@@ -190,6 +192,7 @@ function distribute(weights,total){
 function calculate(capacity){
   const weights = generationWeights(capacity);
   const production = sum(weights);
+ if(!production)return {rate:0,weights,shares:weights,cost:'—',carbon:'—'};
   function average(arr,key){
     return sum(arr.map((value,i)=>value*sources[i][key]))/sum(arr);
   }
@@ -202,22 +205,9 @@ function show(title,html){
   $('detail').innerHTML=html;
   $('modal').showModal();
 }
-function selectChange(i,sign){
-  if(selected===null){
-    selected={i,sign};
-  }else if(selected.i===i){
-    selected=null;
-  }else{
-    const from=sign===1?selected.i:i;
-    const to=sign===1?i:selected.i;
-    const amount=Math.min(Number($('step').value),plan[from],sources[to].limit-plan[to]);
-    if(amount<=0 || sign===selected.sign) return;
-    historyStack.push(plan.slice());
-    plan[from]-=amount;
-    plan[to]+=amount;
-    selected=null;
-  }
-  render();
+function setShare(i,n){
+ if(n!==plan[i]){historyStack.push(plan.slice());plan[i]=n}
+ render()
 }
 const conditions=['通常','曇り','夜間','無風'];
 const features=[
@@ -255,19 +245,32 @@ function build(){
   sources.forEach((s,i)=>{
     const row=$('rows').insertRow();
     row.innerHTML=`<th><button class="info"><span class="dot" style="background:${s.color}"></span>${s.name}</button></th>
-      <td>${s.cost}${i===1?'〜':''}</td><td>${s.carbon}</td><td>${features[i][0]}</td><td>${features[i][1]}</td>
-      <td><div class="step"><button aria-label="${s.name}を減らす">−</button><b></b><button aria-label="${s.name}を増やす">＋</button></div></td>`;
+      <td>${s.cost}${i===1?'〜':''}</td><td>${s.carbon}</td>
+      <td>+${(100*s.utilization/reference).toFixed(2)}</td><td><div class="step"><button aria-label="${s.name}を減らす">−</button><input class="share" inputmode="numeric" aria-label="${s.name}の設備容量（％）" title="0～${s.limit}％の整数"><button aria-label="${s.name}を増やす">＋</button></div></td>`;
     row.querySelector('.info').onclick=()=>show(s.name+'発電',`<p>${s.note}</p>
       <p>コスト ${s.cost}${i===1?'〜':''} 円/kWh　排出量 約${s.carbon} g/kWh</p>
       <p>年間の設備利用率（想定） ${s.utilization}%　自然の影響　${s.nature}　出力調整　${s.control}</p>
       <p>教材上の設備容量の上限　${s.limit}%</p>`);
     row.querySelectorAll('.step button').forEach((button,j)=>{
-      button.onclick=()=>selectChange(i,j===0?-1:1);
+      button.onclick=()=>setShare(i,Math.min(s.limit,Math.max(0,plan[i]+(j?1:-1))));
+    });
+    const input=row.querySelector('input');
+    input.onfocus=()=>input.select();
+    input.onblur=()=>{
+     let str=input.value.normalize('NFKC').trim();
+     if(!/^\d+$/.test(str)||Number(str)>s.limit){
+       render();$('instruction').classList.add('pending');$('instruction').textContent=s.name+'は0〜'+s.limit+'％の整数で入力してください。元の値に戻しました。';return
+     }
+     setShare(i,Number(str))
+    };
+    input.addEventListener('keydown',e=>{
+     if(e.key==='Escape')input.value=plan[i];
+     if(['Enter','Escape'].includes(e.key))input.blur();
     });
   });
 }
 function volume(rate){
-  return Number(rate.toFixed(rate!==100 && rate.toFixed(1)==='100.0'?2:1));
+  return Number(rate.toFixed(2));
 }
 function render(){
   const result=calculate(plan);
@@ -282,45 +285,43 @@ function render(){
     '費用、環境、安定供給、安全性、資源の確保。あなたが大切にしたい２つはどれ？';
   $('cost').textContent=result.cost;
   $('carbon').textContent=result.carbon;
-  $('undo').disabled=!historyStack.length&&!selected;
-  $('instruction').classList.toggle('pending',!!selected);
-  $('instruction').textContent=selected?
-    sources[selected.i].name+(selected.sign<0?'を減らします。増やす電源の「＋」を選択。':'を増やします。減らす電源の「−」を選択。')+' 同じボタンで取消。':
-    '減らす電源の「−」と増やす電源の「＋」を選ぶと、合計100％のまま移動します。';
+  const total=sum(plan),diff=total-100;
+  $('undo').disabled=!historyStack.length;
+  $('total').textContent='合計 '+total+'％';
+  $('foot').textContent=total+'％';
+  $('compare').disabled=!!diff;
+  $('total').classList.toggle('pending',!!diff);
+  $('instruction').classList.toggle('pending',!!diff);
+  $('instruction').textContent=diff?'調整中：'+Math.abs(diff)+'ポイント'+(diff>0?'超過。減らして':'不足。増やして')+'合計100％にしてください。':'＋／−で1ポイントずつ変更。数字の直接入力もできます。年間発電量の変化は、他の電源を変えない場合の値です。';
+  if(diff){$('balance').textContent='設備の合計が'+total+'％です。年間発電量は仮の値です。';$('balance').className='low'}
   const stops=[];
   let angle=0;
   $('legend').innerHTML='';
   sources.forEach((s,i)=>{
     const row=$('rows').rows[i];
-    row.querySelector('b').textContent=plan[i]+'%';
-    row.querySelector('b').style.color=plan[i]===initial[i]?'inherit':'#00796f';
-    row.querySelectorAll('.step button').forEach((button,j)=>{
-      const sign=j===0?-1:1;
-      const chosen=selected?.i===i && selected.sign===sign;
-      button.setAttribute('aria-pressed',chosen);
-      button.disabled=!chosen && ((sign<0?plan[i]===0:plan[i]>=s.limit)||
-        (selected!==null && (selected.sign===sign||selected.i===i)));
-      button.title=sign>0?'上限 '+s.limit+'%':'減らす';
+    row.querySelector('input').value=plan[i];
+    row.querySelectorAll('.step button').forEach((b,j)=>{
+       b.disabled=j?plan[i]>=s.limit:plan[i]===0;
+       b.title=j?'上限 '+s.limit+'%':'1ポイント減らす';
     });
-    const end=angle+result.weights[i]*360/sum(result.weights);
+    const end=angle+result.weights[i]*360/(sum(result.weights)||1);
     if(result.weights[i])stops.push(s.color+' '+angle+'deg '+end+'deg');
     angle=end;
-    $('legend').innerHTML+=`<div class="legend"><span class="dot" style="background:${s.color}"></span>${s.name}<b class="push">${result.shares[i]}%</b></div>`;
+    $('legend').innerHTML+=`<div class="legend"><span class="dot" style="background:${s.color}"></span>${s.name}<b class="push">${total?result.shares[i]+'%':'—'}</b></div>`;
   });
-  $('pie').style.background='conic-gradient('+stops.join(',')+')';
+  $('pie').style.background=!total?'#ddd':'conic-gradient('+stops.join(',')+')';
   weather();
 }
 $('undo').onclick=()=>{
-  if(selected) selected=null;
-  else if(historyStack.length) plan=historyStack.pop();
+  if(historyStack.length) plan=historyStack.pop();
   render();
 };
 $('reset').onclick=()=>{
   if(plan.some((n,i)=>n!==initial[i]))historyStack.push(plan.slice());
   plan=initial.slice();
-  selected=null;
+
   mode=0;
-  $('step').value='5';
+
   render();
 };
 $('compare').onclick=()=>{
@@ -333,7 +334,7 @@ $('compare').onclick=()=>{
     <p>ワークシートには「設備容量の割合」と３つの数値を記録しよう。</p>`);
 };
 $('guide').onclick=()=>show('使い方・資料',`
-<p>① 何を大切にするか決めて、電源の間で設備容量を移します。＋と−はどちらからでも選べます。移動幅は5または1ポイント。残りや上限までの幅が小さいときは、その分だけ移します。</p>
+<p>① ＋／−で１ポイントずつ変更するか、数値を入力してEnterで確定します。各電源の上限は名前を押すと確認できます。年間発電量の変化は他の電源を変えずに設備を１ポイント増やしたときの年間発電量の増加分（初期値100）です。合計100％に戻すと比較できます。</p>
 <p>② 年間発電量と、同じ量の電気をつくる費用・排出量を確認します。同じ規模でも、１年間にどのくらい発電できるかは電源により異なります。発電方法名を押すと説明が開きます。</p>
 <p>③ 自然条件を切り替えて太陽光・風力の一時的な変化を観察します。曇りの40％は例示用の仮定です。年間の計算には重ねて適用しません。</p>
 <h2>計算の前提</h2>
