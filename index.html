@@ -160,16 +160,17 @@ input.share{font:inherit;font-weight:bold;text-align:center;width:3.2em;border:1
 <dialog id="modal"><div class="row"><h2 id="title"></h2><form method="dialog" class="push"><button>閉じる</button></form></div><div id="detail"></div></dialog>
 <script>
 const $ = id => document.getElementById(id);
+const maxShare = 100;
 const sources = [
-['火力','#697787',51,70,100,24,700,'小さい','しやすい','燃料を燃やし、蒸気や高温のガスでタービンを回します。出力を変えやすい設備がある一方、燃料の輸入やCO₂排出が課題です。'],
- ['原子力','#9263bc',11,70,50,13,20,'小さい','一定出力向き','核分裂で生じる熱で蒸気をつくり、タービンを回します。安定して大きな出力を保てます。安全対策や放射性廃棄物の管理が必要です。'],
- ['太陽光','#e9ac23',26,18,60,11,60,'日照','日照次第','太陽電池で光を電気に変えます。屋根にも設置できますが、日照が弱くなると発電量が減り、夜は発電できません。'],
- ['風力','#48b9d4',2,30,40,16,30,'風','風次第','風で羽根を回して発電します。夜でも風があれば発電できます。風況や周辺環境を考えて場所を選びます。'],
- ['水力','#326ccc',8,55,20,13,10,'水量','ダム式は容易','水が落ちる力で水車を回します。貯水できるダム式は出力を調整しやすい一方、建設できる場所が限られます。'],
- ['地熱','#e57937',0,83,15,16,13,'小さい','一定出力向き','地下の熱で得た蒸気などでタービンを回します。天候の影響は小さく、適した場所が限られます。'],
- ['バイオマス','#50a468',2,87,20,33,230,'小さい','設備による','木材などを燃料にして発電します。資源を活用できますが、燃料の確保や加工・輸送に手間がかかります。']
-].map(([name,color,start,utilization,limit,cost,carbon,nature,control,note])=>
-  ({name,color,start,utilization,limit,cost,carbon,nature,control,note}));
+['火力','#697787',51,70,24,700,'小さい','しやすい','燃料を燃やし、蒸気や高温のガスでタービンを回します。出力を変えやすい設備がある一方、燃料の輸入やCO₂排出が課題です。'],
+ ['原子力','#9263bc',11,70,13,20,'小さい','一定出力向き','核分裂で生じる熱で蒸気をつくり、タービンを回します。安定して大きな出力を保てます。安全対策や放射性廃棄物の管理が必要です。'],
+ ['太陽光','#e9ac23',26,18,11,60,'日照','日照次第','太陽電池で光を電気に変えます。屋根にも設置できますが、日照が弱くなると発電量が減り、夜は発電できません。'],
+ ['風力','#48b9d4',2,30,16,30,'風','風次第','風で羽根を回して発電します。夜でも風があれば発電できます。風況や周辺環境を考えて場所を選びます。'],
+ ['水力','#326ccc',8,55,13,10,'水量','ダム式は容易','水が落ちる力で水車を回します。貯水できるダム式は出力を調整しやすい一方、建設できる場所が限られます。'],
+ ['地熱','#e57937',0,83,16,13,'小さい','一定出力向き','地下の熱で得た蒸気などでタービンを回します。天候の影響は小さく、適した場所が限られます。'],
+ ['バイオマス','#50a468',2,87,33,230,'小さい','設備による','木材などを燃料にして発電します。資源を活用できますが、燃料の確保や加工・輸送に手間がかかります。']
+].map(([name,color,start,utilization,cost,carbon,nature,control,note])=>
+  ({name,color,start,utilization,cost,carbon,nature,control,note}));
 const initial = sources.map(s=>s.start);
 const sum = values => values.reduce((a,b)=>a+b,0);
 const generationWeights = plan => plan.map((share,i)=>share*sources[i].utilization);
@@ -246,20 +247,20 @@ function build(){
     const row=$('rows').insertRow();
     row.innerHTML=`<th><button class="info"><span class="dot" style="background:${s.color}"></span>${s.name}</button></th>
       <td>${s.cost}${i===1?'〜':''}</td><td>${s.carbon}</td>
-      <td>+${(100*s.utilization/reference).toFixed(2)}</td><td><div class="step"><button aria-label="${s.name}を減らす">−</button><input class="share" inputmode="numeric" aria-label="${s.name}の設備容量（％）" title="0～${s.limit}％の整数"><button aria-label="${s.name}を増やす">＋</button></div></td>`;
+      <td>+${(100*s.utilization/reference).toFixed(2)}</td><td><div class="step"><button aria-label="${s.name}を減らす">−</button><input class="share" inputmode="numeric" aria-label="${s.name}の設備容量（％）" title="0～${maxShare}％の整数"><button aria-label="${s.name}を増やす">＋</button></div></td>`;
     row.querySelector('.info').onclick=()=>show(s.name+'発電',`<p>${s.note}</p>
       <p>コスト ${s.cost}${i===1?'〜':''} 円/kWh　排出量 約${s.carbon} g/kWh</p>
       <p>年間の設備利用率（想定） ${s.utilization}%　自然の影響　${s.nature}　出力調整　${s.control}</p>
-      <p>教材上の設備容量の上限　${s.limit}%</p>`);
+      <p>設備容量はどの電源も0〜100％で試せます。</p>`);
     row.querySelectorAll('.step button').forEach((button,j)=>{
-      button.onclick=()=>setShare(i,Math.min(s.limit,Math.max(0,plan[i]+(j?1:-1))));
+      button.onclick=()=>setShare(i,Math.min(maxShare,Math.max(0,plan[i]+(j?1:-1))));
     });
     const input=row.querySelector('input');
     input.onfocus=()=>input.select();
     input.onblur=()=>{
      let str=input.value.normalize('NFKC').trim();
-     if(!/^\d+$/.test(str)||Number(str)>s.limit){
-       render();$('instruction').classList.add('pending');$('instruction').textContent=s.name+'は0〜'+s.limit+'％の整数で入力してください。元の値に戻しました。';return
+     if(!/^\d+$/.test(str)||Number(str)>maxShare){
+       render();$('instruction').classList.add('pending');$('instruction').textContent=s.name+'は0〜'+maxShare+'％の整数で入力してください。元の値に戻しました。';return
      }
      setShare(i,Number(str))
     };
@@ -301,8 +302,8 @@ function render(){
     const row=$('rows').rows[i];
     row.querySelector('input').value=plan[i];
     row.querySelectorAll('.step button').forEach((b,j)=>{
-       b.disabled=j?plan[i]>=s.limit:plan[i]===0;
-       b.title=j?'上限 '+s.limit+'%':'1ポイント減らす';
+       b.disabled=j?plan[i]>=maxShare:plan[i]===0;
+       b.title=j?'上限 '+maxShare+'%':'1ポイント減らす';
     });
     const end=angle+result.weights[i]*360/(sum(result.weights)||1);
     if(result.weights[i])stops.push(s.color+' '+angle+'deg '+end+'deg');
@@ -334,14 +335,14 @@ $('compare').onclick=()=>{
     <p>ワークシートには「設備容量の割合」と３つの数値を記録しよう。</p>`);
 };
 $('guide').onclick=()=>show('使い方・資料',`
-<p>① ＋／−で１ポイントずつ変更するか、数値を入力してEnterで確定します。各電源の上限は名前を押すと確認できます。年間発電量の変化は他の電源を変えずに設備を１ポイント増やしたときの年間発電量の増加分（初期値100）です。合計100％に戻すと比較できます。</p>
+<p>① ＋／−で１ポイントずつ変更するか、数値を入力してEnterで確定します。どの電源も0〜100％で試せます。年間発電量の変化は他の電源を変えずに設備を１ポイント増やしたときの年間発電量の増加分（初期値100）です。合計100％に戻すと比較できます。</p>
 <p>② 年間発電量と、同じ量の電気をつくる費用・排出量を確認します。同じ規模でも、１年間にどのくらい発電できるかは電源により異なります。発電方法名を押すと説明が開きます。</p>
 <p>③ 自然条件を切り替えて太陽光・風力の一時的な変化を観察します。曇りの40％は例示用の仮定です。年間の計算には重ねて適用しません。</p>
 <h2>計算の前提</h2>
 <p>2024年度の日本の総発電量9,911億kWhを年間必要量の目安とします。供給計画の全国設備容量から揚水などを除いた7電源を取り出し、整数％に丸めて合計を調整しました。地熱の初期値0％は丸めによるものです。</p>
 <p>総設備容量は固定です。設備利用率は１年間ずっと最大出力で運転した場合に対する発電量の割合です。設備利用率には新設モデルの想定値を使うため、初期設定の発電量が9,911億kWhになるように全電源を同じ倍率で換算しました。実際の日本の設備で発電した場合の予測とは異なります。</p>
 <p>各電源の年間発電量 ＝ 9,911億kWh ×（その設備割合 × 設備利用率）÷ 初期設定の（設備割合 × 設備利用率）の合計。表示する年間発電量は初期値を100に換算します。内訳は合計に合わせて丸めます。</p>
-<p>コストと排出量は各電源の単価を年間発電量で加重平均し、初期設定を100に換算します。設備の上限は立地などを考えるための教材上の仮定です。送電や蓄電、時間帯ごとの調整は含みません。</p>
+<p>コストと排出量は各電源の単価を年間発電量で加重平均し、初期設定を100に換算します。設置場所や資源の制約は計算に含みません。実際にその計画を実現できるかも考えましょう。送電や蓄電、時間帯ごとの調整は含みません。</p>
 <p>火力は燃料別実績を参考にした概算で、設備利用率はLNG・石炭のモデル値。原子力の単価は下限を丸めた13円で計算。太陽光は事業用、風力は陸上、水力は中水力。バイオマスは国内木質チップの例（64 g-CO₂換算/MJ×3.6 ≒ 230 g/kWh）。他電源はライフサイクルCO₂の概数で、評価年・範囲は資料ごとに異なります。</p>
 <p><a href="https://www.occto.or.jp/assets/houkokusho/2025/2025_nenjihoukokusho/nenjihoukokusho_2025_kyoukyuukeikaku_250328.pdf#page=25" target="_blank" rel="noopener">電力広域的運営推進機関｜全国設備容量 表3-1</a><br>
 <a href="https://www.enecho.meti.go.jp/statistics/total_energy/pdf/honbun2024fykaku.pdf#page=28" target="_blank" rel="noopener">資源エネルギー庁｜2024年度の電源構成</a><br>
